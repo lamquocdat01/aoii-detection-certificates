@@ -22,7 +22,7 @@ out["semi_markov_share"] = {k: s(out["main_table"][k]) for k in ("d2|A15|0.125",
 out["price_of_certificate"] = [dict(A=r["A"], abar=r["abar"], periodic=r["periodic"], optimal=r["optimal"] and r["optimal"]["J"], price=r["price"], algorithm1_gap=r.get("algorithm1_gap"), status=r["optimal"] and r["optimal"]["status"]) for r in p["rows"]]
 out["price_boundary_A7_vs_A15"] = [dict(abar=b["abar"], J7=b["J7"], J15=b["J15"], price=b["J7"] / b["J15"] - 1) for b in p["boundary"]]
 out["zero_delay_full"] = [dict(abar=x["abar"], periodic=x["periodic"], optimal=x["optimal"]["J"], change=x["change"]) for x in p["d0"]]
-out["equal_rate"] = [dict(A=r["A"], abar=r["abar"], J={k: v["J"] for k, v in r["families"].items()}, diffs=r["diffs"]) for r in b3["rows"]]
+out["equal_rate"] = [dict(A=r["A"], abar=r["abar"], J={k: v["J"] for k, v in r["families"].items()}, diffs=r["diffs"], history_design_vs_family={k: cmpd(x) for k, x in r["design_vs"].items()}, baseline_vs_periodic={k: cmpd(x) for k, x in r["vs_periodic"].items()}) for r in b3["rows"]]
 out["delay"] = [dict(A=r["A"], abar=r["abar"], d=r["d"], history=r["history"]["J"], periodic=r["periodic"]["J"], vs_periodic=cmpd(r["vs_periodic"]), equal_rate=cmpd(r["equal_rate"])) for r in b4["sensitivity"]]
 out["shift"] = [dict(held_out=r["held_out"], A=r["A"], abar=r["abar"], history={k: r["history"][k] for k in ("J", "rate", "rate_over_budget")}, equal_rate=cmpd(r["history"]["equal_rate"]), guarded={k: r["guarded"][k] for k in ("J", "rate", "rate_over_budget")}, guarded_vs_periodic=cmpd(r["guarded"]["vs_periodic"]), guarded_equal_rate=cmpd(r["guarded"]["equal_rate"])) for r in b7["rows"]]
 out["errors_bound_holds"] = dict(cases=len(b5["rows"]), all=all(r["holds"] for r in b5["rows"]))
@@ -30,7 +30,7 @@ out["tail_worst_ratio_history"] = max(r["runs"]["worst_ratio"] for r in b6["rows
 out["infeasible_options"] = b8["rows"]; out["runtime_s"] = t
 out["guard_tuned_exploratory"] = [dict(evaluation=r["evaluation"], A=r["A"], abar=r["abar"], table=r["guard"]["table"], B=r["guard"]["B"], J=r["J"], rate=r["rate"], vs_periodic=cmpd(r["vs_periodic"])) for r in ga["rows"]]
 # parts that exist only in this release; skipped when their result files are absent (regression on older data)
-for k, n in (("workload", "workload"), ("power", "power"), ("source_check", "source_check"), ("offline", "offline"), ("class_size", "class_size"), ("phases", "phases"), ("worst_case", "worst_case"), ("tail_bound", "tail_bound"), ("boundary", "boundary"), ("run_lengths", "run_lengths"), ("tails", "tails"), ("errors", "errors"), ("delay_detail", "delay"), ("design", "design"), ("sanity", "sanity")):
+for k, n in (("workload", "workload"), ("power", "power"), ("source_check", "source_check"), ("offline", "offline"), ("class_size", "class_size"), ("phases", "phases"), ("worst_case", "worst_case"), ("tail_bound", "tail_bound"), ("boundary", "boundary"), ("run_lengths", "run_lengths"), ("tails", "tails"), ("errors", "errors"), ("delay_detail", "delay"), ("design", "design"), ("sanity", "sanity"), ("smoothed", "smoothed"), ("splits", "splits")):
     if (F.RESULTS / f"{n}.json").exists():
         out[k] = J(f"{n}.json")
 json.dump(out, open(F.RESULTS / "numbers.json", "w", encoding="utf-8"), indent=1)

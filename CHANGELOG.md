@@ -27,7 +27,8 @@
   1.1.0 used the number of updates per slot with a tolerance of 0.002.
 * New: token-bucket budget guard, comparison at equal realised rate with bootstrap intervals,
   designs at delays 3 and 4, variable and misjudged delay, wrong updates, hold-out of the sparse
-  clips and of each dataset, phase of periodic sampling, offline lower bound, exact worst-case
+  clips and of each dataset, 210 other splits of the clips, design on a smoothed state, phase of
+  periodic sampling, offline lower bound, exact worst-case
   search, design from a latency log.
 * The scripts of release 1.1.0 are removed. They remain available under the tag `v1.1.0`.
 

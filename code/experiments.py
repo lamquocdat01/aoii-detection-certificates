@@ -23,6 +23,8 @@ def per_ds(K, A, d):
 
 
 def equal_rate():
+    """A family = the schedules that one design method returns at the budgets LAMB; its curve is the lower envelope of the per-clip
+    mixtures of these schedules on the held-out clips.  Markov: cost on the fitted chain, budget on the design clips, as in design.py."""
     W = L.boot_W(len(te.lens)); out = dict(seed=F.SEED, d=2, nboot=L.NBOOT, budget="interval rate", rows=[]); fams = {}
     E = L.Enum(2); Es = L.Enum(2, "enum_semimarkov_d2"); so, sT, sn = Es.sums(lambda l: True)
     mk, _ = SRC.markov_pack(vids, train); sm, _ = SRC.semi_markov_pack(vids, train)
@@ -30,10 +32,10 @@ def equal_rate():
         hist = set(); grid = [a for a in LAMB if a >= 1 / (A + 1) - 1e-12]
         for ab in grid:
             r = E.design(DD.IS["train"], A, ab); hist |= {r["lo"], r["hi"]}
-        pairs = [(a, b) for a in range(2, A + 2) for b in range(2, A + 2)]; om = R.tabs_sums(mk, pairs, 2); mark = set()
+        pairs = [(a, b) for a in range(2, A + 2) for b in range(2, A + 2)]; om = R.tabs_sums(mk, pairs, 2); ot = R.tabs_sums(tr, pairs, 2); mark = set()
         ok = np.flatnonzero(Es.mx <= A + 1); short = set()
         for ab in grid:
-            m = R.best_mix(om[:, 0], R.slack(om[:, 1], om[:, 2], 0, 0, ab)); mark |= {pairs[m[1]], pairs[m[2]]}
+            m = R.best_mix(om[:, 0], R.slack(ot[:, 1], ot[:, 2], 0, 0, ab)); mark |= {pairs[m[1]], pairs[m[2]]}
             c = R.slack(so[ok, 1], so[ok, 2], sT, sn, ab)
             for lam in np.geomspace(0.02, 50, 24):
                 short.update(ok[np.argpartition(so[ok, 0] + lam * c, 300)[:300]].tolist())
@@ -43,6 +45,8 @@ def equal_rate():
         f = dict(periodic=L.per_family(te, A, 2)); D = dict(periodic=[(K, K) for K in range(2, A + 2)], history=sorted(hist), markov=sorted(mark), semi_markov=sorted(semi))
         for k in ("history", "markov", "semi_markov"):
             f[k] = np.stack([R.pc(te, t, 2) for t in D[k]]).astype(float)
+        S = np.concatenate([vids[k]['S'] for k in train]); taus = np.unique(np.quantile(S, 1 - np.linspace(0.01, 0.99, 50)))
+        f['gate'] = np.stack([DD.gate_pc(vids, te, t, A + 1, 2) for t in taus]); D['gate'] = taus.tolist()
         fams[A] = (f, D)
     one = np.ones(len(te.lens)); Ln = te.lens.astype(float)
     for A, ab in L.CFG5:
@@ -52,7 +56,17 @@ def equal_rate():
             row["families"][k] = dict(J=None if v[k] is None else v[k] / te.T, n_designs=len(D[k]), designs=D[k], ci95=L.ci(b[k] / den))
         for k in ("markov", "periodic", "semi_markov"):
             row["diffs"]["history_minus_" + k] = dict(point=(v["history"] - v[k]) / te.T, ci95=L.ci((b["history"] - b[k]) / den), rel=v["history"] / v[k] - 1)
-        out["rows"].append(row); print(A, ab, {k: round(x["J"], 4) for k, x in row["families"].items()}, {k: (round(x["point"], 4), np.round(x["ci95"], 4).tolist()) for k, x in row["diffs"].items()}, flush=True)
+        # the history-threshold design of Table V against every family at its own realised rate, and every baseline against periodic sampling at the budget
+        des = DES(); o = L.mix_pc(te, des["designs"][f"d2|train|{A}|{ab}"]); pe = R.pc(te, (round(1 / ab),) * 2, 2).astype(float)
+        row["design_vs"] = {k: L.vs_family(o, f[k], te, W) for k in f if k != "history"}; row["vs_periodic"] = {}
+        for k in ("markov_bc", "semi_markov"):
+            row["vs_periodic"][k] = L.compare(L.mix_pc(te, des["baselines"][f"{k}|{A}|{ab}"], 2), pe, te, W)
+        row["vs_periodic"]["oracle"] = L.compare(L.mix_pc(te, des["designs"][f"d2|test|{A}|{ab}"]), pe, te, W); gt = des["baselines"][f"gate|{A}|{ab}"]
+        if gt:
+            row["vs_periodic"]["gate"] = L.compare((1 - gt["theta"]) * DD.gate_pc(vids, te, gt["tau_lo"], A + 1, 2) + gt["theta"] * DD.gate_pc(vids, te, gt["tau_hi"], A + 1, 2), pe, te, W)
+        out["rows"].append(row); print(A, ab, {k: x["J"] and round(x["J"], 4) for k, x in row["families"].items()}, {k: (round(x["point"], 4), np.round(x["ci95"], 4).tolist()) for k, x in row["diffs"].items()}, flush=True)
+    for r in out["rows"]:
+        print(r["A"], r["abar"], "design vs", {k: (x["gain"] and round(x["gain"], 4), np.round(x["gain_ci95"], 3).tolist()) for k, x in r["design_vs"].items()}, "vs periodic", {k: round(x["gain"], 3) for k, x in r["vs_periodic"].items()}, flush=True)
     L.jdump("equal_rate.json", out)
     f, _ = fams[15]; x = np.linspace(0.07, 0.55, 97); curve = dict(rate=x)
     for k in f:

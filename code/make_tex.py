@@ -4,6 +4,7 @@ Output folder: AOII_TEX (default results/tex): numbers_r1.tex and tab_*.tex."""
 import json
 import os
 from pathlib import Path
+import numpy as np
 import fasteval as F
 
 OUT = Path(os.environ.get("AOII_TEX", F.RESULTS / "tex")); OUT.mkdir(parents=True, exist_ok=True)
@@ -58,7 +59,7 @@ def main_table():
         gt = r.get("gate")
         rows.append([A, ab, f4(r["periodic"]["J"]), f4(h["J"]), f4(h["rate"]), c(h["vs_periodic"]), c(h["vs_periodic_equal_rate"]), f4(g["J"]), f4(g["rate"]), "0" if abs(g["vs_periodic"]["diff"]) < 1e-12 else f"{sg(g['vs_periodic']['gain'])} {ci(g['vs_periodic']['gain_ci95'])}",
                      f4(r["markov_bc"]["J"]) if "markov_bc" in r else "--", f4(r["semi_markov"]["J"]) if "semi_markov" in r else "--", f4(gt["J"]) if gt else "--", f4(r["oracle"]["J"])])
-    table("main", "@{}rrrrrllrrlrrrr@{}", " & & Periodic & \\multicolumn{4}{c}{History-threshold schedule} & \\multicolumn{3}{c}{\\ldots{} with budget guard} & Markov & Semi-Mk. & Gate & Oracle \\\\\n\\cmidrule(lr){4-7}\\cmidrule(lr){8-10}\n$A$ & $\\bar a$ & $J$ & $J$ & rate & reduction (\\%) & equal rate (\\%) & $J$ & rate & reduction (\\%) & $J$ & $J$ & $J$ & $J$", rows, "\\setlength{\\tabcolsep}{4pt}\n")
+    table("mainfull", "@{}rrrrrllrrlrrrr@{}", " & & Periodic & \\multicolumn{4}{c}{History-threshold schedule} & \\multicolumn{3}{c}{\\ldots{} with budget guard} & Markov & Semi-Mk. & Gate & Oracle \\\\\n\\cmidrule(lr){4-7}\\cmidrule(lr){8-10}\n$A$ & $\\bar a$ & $J$ & $J$ & rate & reduction (\\%) & equal rate (\\%) & $J$ & rate & reduction (\\%) & $J$ & $J$ & $J$ & $J$", rows, "\\setlength{\\tabcolsep}{4pt}\n")
     for nm, A, ab in (("Lo", 15, 0.125), ("Mid", 15, 0.25), ("Hi", 15, 0.5)):
         r = row(M, A, ab); h, g = r["history"], r["guarded"]
         m("per" + nm, f4(r["periodic"]["J"])); m("hist" + nm, f4(h["J"])); m("rate" + nm, f4(h["rate"])); m("red" + nm, sg(h["vs_periodic"]["gain"])); m("redCI" + nm, ci(h["vs_periodic"]["gain_ci95"])); m("eq" + nm, sg(h["vs_periodic_equal_rate"]["gain"])); m("eqCI" + nm, ci(h["vs_periodic_equal_rate"]["gain_ci95"]))
@@ -73,7 +74,17 @@ def main_table():
         if "semi_markov" in r and "markov_bc" in r and r["markov_bc"]["J"] != h["J"]:
             m("semiShare" + nm, pc((r["markov_bc"]["J"] - r["semi_markov"]["J"]) / (r["markov_bc"]["J"] - h["J"]), 0))
         x = D["designs"][f"d2|train|{A}|{ab}"]; m("tabLo" + nm, tab(x["lo"])); m("tabHi" + nm, tab(x["hi"])); m("theta" + nm, f"{x['theta']:.2f}"); m("thetaC" + nm, f"{1 - x['theta']:.2f}"); m("trainJ" + nm, f4(x["J"])); m("rateTabLo" + nm, f3(x["rate_lo"])); m("rateTabHi" + nm, f3(x["rate_hi"]))
-        e = row(E, A, ab)["diffs"]; m("eqMk" + nm, sg(-e["history_minus_markov"]["rel"])); m("eqSemi" + nm, sg(-e["history_minus_semi_markov"]["rel"]))
+        e = row(E, A, ab); assert abs(e["design_vs"]["periodic"]["gain"] - h["vs_periodic_equal_rate"]["gain"]) < 1e-9
+        for k, q in (("markov", "mkEq"), ("semi_markov", "semiEq"), ("gate", "gateEq")):
+            if e["design_vs"][k]["gain"] is not None:
+                m(q + nm, sg(e["design_vs"][k]["gain"])); m(q + "CI" + nm, ci(e["design_vs"][k]["gain_ci95"]))
+    c = lambda x: f"{sg(x['gain'])} {ci(x['gain_ci95'])}"; col = []
+    for ab in (0.125, 0.25):
+        r = row(M, 15, ab); e = row(E, 15, ab); h, g = r["history"], r["guarded"]; v, w = e["vs_periodic"], e["design_vs"]
+        col.append([[f4(r["periodic"]["J"]), f4(ab), "--", c(w["periodic"])], [f4(h["J"]), f4(h["rate"]), c(h["vs_periodic"]), "--"], [f4(g["J"]), f4(g["rate"]), c(g["vs_periodic"]), "--"], [f4(r["markov_bc"]["J"]), f4(r["markov_bc"]["rate"]), c(v["markov_bc"]), c(w["markov"])],
+                    [f4(r["semi_markov"]["J"]), f4(r["semi_markov"]["rate"]), c(v["semi_markov"]), c(w["semi_markov"])], [f4(r["gate"]["J"]), f4(r["gate"]["rate"]), c(v["gate"]), c(w["gate"])], [f4(r["oracle"]["J"]), f4(r["oracle"]["rate"]), c(v["oracle"]), "--"]])
+    names = ["Periodic", "History-threshold", "\\ldots{} with budget guard", "Markov", "Semi-Markov", "Gate", "Oracle"]
+    table("main", "@{}lrrllrrll@{}", " & \\multicolumn{4}{c}{$\\bar a=0.125$} & \\multicolumn{4}{c}{$\\bar a=0.25$} \\\\\n\\cmidrule(lr){2-5}\\cmidrule(lr){6-9}\nSchedule & $J$ & rate & vs.\\ periodic & history vs.\\ it & $J$ & rate & vs.\\ periodic & history vs.\\ it", [[n, *x, *y] for n, x, y in zip(names, *col)], "\\setlength{\\tabcolsep}{4pt}\n")
     r = row(M, 7, 0.125); m("perSeven", f4(r["periodic"]["J"]))
 
 
@@ -84,6 +95,7 @@ def price():
         m("priceAt" + nm, pc(b[a]["J7"] / b[a]["J15"] - 1, 0 if a == 0.13 else 1))
     for nm, x in zip(("Lo", "Mid", "Hi"), P["d0"]):
         m("zeroRed" + nm, pc(-x["change"], 0))
+    m("priceThreeJ", f4(g(3, 0.25)["optimal"]["J"])); m("priceThreeRef", f4(g(15, 0.25)["optimal"]["J"])); m("priceMaxGap", max(g(15, 0.125)["optimal"]["lo"] + g(15, 0.125)["optimal"]["hi"]))
     table("price", "@{}rrrr@{}", "$\\bar a$ & $J$ at $A=7$ & $J$ at $A=15$ & price (\\%)", [[f"{x['abar']:g}", f4(x["J7"]), f4(x["J15"]), pc(x["J7"] / x["J15"] - 1)] for x in P["boundary"]])
     table("zero", "@{}rrrr@{}", "$\\bar a$ & periodic & history & reduction (\\%)", [[x["abar"], f4(x["periodic"]), f4(x["optimal"]["J"]), pc(-x["change"])] for x in P["d0"]])
 
@@ -103,7 +115,7 @@ def delay():
     table("jitter", "@{}rrrrrrr@{}", "$A$ & $\\bar a$ & history & guarded & periodic & max.\\ counter & bound", rows)
     rows = [[r["A"], r["abar"], r["actual_d"], f4(r["history"]["J"]), r["history"]["supAlag"], r["supAlag_wrt_design_ref"], r["bound"]] for r in S["mismatch"]]
     table("mismatch", "@{}rrrrrrr@{}", "$A$ & $\\bar a$ & $d'$ & $J$ & vs.\\ $X_{t-d'}$ & vs.\\ $X_{t-2}$ & $A$", rows)
-    m("misRef", max(r["supAlag_wrt_design_ref"] for r in S["mismatch"] if r["A"] == 15)); m("misOwn", max(r["history"]["supAlag"] for r in S["mismatch"] if r["A"] == 15))
+    m("misRef", max(r["supAlag_wrt_design_ref"] for r in S["mismatch"] if r["A"] == 15)); m("misRefSeven", max(r["supAlag_wrt_design_ref"] for r in S["mismatch"] if r["A"] == 7)); m("misOwn", max(r["history"]["supAlag"] for r in S["mismatch"] if r["A"] == 15))
 
 
 def shift():
@@ -112,11 +124,11 @@ def shift():
     for k in nm:
         for ab in (0.125, 0.25):
             r = next(x for x in S if x["held_out"] == k and x["A"] == 15 and x["abar"] == ab); h, g = r["history"], r["guarded"]
-            rows.append([nm[k] if ab == 0.125 else "", ab, f4(r["periodic"]["J"]), f4(h["J"]), f"{h['rate_over_budget']:.2f}", f"{sg(h['equal_rate']['gain'])} {ci(h['equal_rate']['gain_ci95'])}", f4(g["J"]), f"{g['rate_over_budget']:.2f}", f"{sg(g['vs_periodic']['gain'])} {ci(g['vs_periodic']['gain_ci95'])}"])
+            rows.append([nm[k] if ab == 0.125 else f"({r['n_videos']} clips)", ab, f4(r["periodic"]["J"]), f4(h["J"]), f"{h['rate_over_budget']:.2f}", f"{sg(h['equal_rate']['gain'])} {ci(h['equal_rate']['gain_ci95'])}", f4(g["J"]), f"{g['rate_over_budget']:.2f}", f"{sg(g['vs_periodic']['gain'])} {ci(g['vs_periodic']['gain_ci95'])}"])
             short.append([rows[-1][i] for i in (0, 1, 4, 5, 7, 8)])
             q = {"sparse": "Sp", "CDnet2014": "Cd", "LASIESTA": "La", "BMC": "Bm"}[k] + ("Lo" if ab == 0.125 else "Mid")
             m("sh" + q, f"{h['rate_over_budget']:.2f}"); m("shEq" + q, sg(h["equal_rate"]["gain"])); m("shEqCI" + q, ci(h["equal_rate"]["gain_ci95"])); m("shG" + q, sg(g["vs_periodic"]["gain"])); m("shGabs" + q, pc(abs(g["vs_periodic"]["gain"]))); m("shGCI" + q, ci(g["vs_periodic"]["gain_ci95"]))
-    table("shift", "@{}lrrlrl@{}", " & & \\multicolumn{2}{c}{Without guard} & \\multicolumn{2}{c}{With guard} \\\\\n\\cmidrule(lr){3-4}\\cmidrule(lr){5-6}\nHeld out & $\\bar a$ & rate$/\\bar a$ & equal rate & rate$/\\bar a$ & reduction", short, "\\setlength{\\tabcolsep}{3pt}\n")
+    table("shift", "@{}lrrlrl@{}", " & & \\multicolumn{2}{c}{Without guard} & \\multicolumn{2}{c}{With guard} \\\\\n\\cmidrule(lr){3-4}\\cmidrule(lr){5-6}\nHeld out & $\\bar a$ & rate$/\\bar a$ & equal rate & rate$/\\bar a$ & reduction", short, "\\setlength{\\tabcolsep}{2.4pt}\n")
     table("shiftfull", "@{}lrrrrlrrl@{}", " & & Periodic & \\multicolumn{3}{c}{History} & \\multicolumn{3}{c}{History with guard} \\\\\n\\cmidrule(lr){4-6}\\cmidrule(lr){7-9}\nHeld out & $\\bar a$ & $J$ & $J$ & rate$/\\bar a$ & equal rate (\\%) & $J$ & rate$/\\bar a$ & reduction (\\%)", rows, "\\setlength{\\tabcolsep}{3.5pt}\n")
 
 
@@ -138,19 +150,19 @@ def others():
     for q, nm in (("Hist", "history"), ("Per", "periodic"), ("Grd", "guarded")):
         x = g(nm, 15, 0.125); m("sup" + q, x["supA"]); m("suplag" + q, x["supAlag"]); m("pnn" + q, x["p99"]); m("pnnn" + q, x["p999"])
     rows = [[r["A"], r["abar"], r["policy"], f4(r["test"]["J"]), r["test"]["p99"], r["test"]["p999"], r["test"]["supA"], r["test"]["supAlag"], r["lag_bound"]] for r in T]
-    table("tails", "@{}rrlrrrrrr@{}", "$A$ & $\\bar a$ & schedule & $J$ & 99\\% & 99.9\\% & $\\max A$ & $\\max\\Alag$ & cap$-1$", rows)
+    table("tails", "@{}rrlrrrrrr@{}", "$A$ & $\\bar a$ & schedule & $J$ & 99\\% & 99.9\\% & $\\max A$ & $\\max\\Alag$ & required $A$", rows)
     rows = []
     for r in J("run_lengths")["rows"]:
         if (r["policy"] == "history" and r["A"] == 15) or (r["policy"] == "periodic" and r["A"] == 15):
             Ns = [str(n) for n in range(1, 6)]; rows.append([r["abar"], tab(r["table"]) if r["policy"] == "history" else f"periodic {r['K']}", *[f"{r['longest'][n]}/{r['bound'][n]}" if n in r["longest"] else "--" for n in Ns], r["sup"]])
     table("runs", "@{}rlrrrrrr@{}", "$\\bar a$ & schedule & $N=1$ & 2 & 3 & 4 & 5 & $\\max A$", rows)
     R = {(r["abar"], tuple(r["table"])): r for r in J("run_lengths")["rows"] if r["A"] == 15}; D = J("design")["designs"]["d2|train|15|0.125"]; m("shareNone", pc(R[(0.125, tuple(D["lo"]))]["share_N1"], 0))
-    W = J("worst_case")["rows"]; m("nWorst", len(W)); m("nWorstAtt", sum(r["attained"] for r in W)); assert all(r["holds"] for r in W)
-    rows = [["periodic " + str(r["K"]) if len(r["table"]) == 2 else tab(r["table"]), r["K"], r["kappa"], r["kappa_min"], *r["exact"][:6]] for r in {tuple(x["table"]): x for x in W}.values()]
-    table("worst", "@{}lrrrrrrrrr@{}", "schedule & $K$ & $\\kappa$ & $\\kappa'$ & $N=1$ & 2 & 3 & 4 & 5 & 6", rows)
+    W = J("worst_case")["rows"]; U = {tuple(x["table"]): x for x in W}; m("nWorst", len(U)); assert all(r["holds"] and r["attained"] for r in W)
+    rows = [["periodic " + str(r["K"]) if len(r["table"]) == 2 else tab(r["table"]), r["K"], r["kappa"], r["kappa_min"], *r["exact"][:8]] for r in U.values()]
+    table("worst", "@{}lrrrrrrrrrrr@{}", "schedule & $K$ & $\\kappa$ & $\\kappa'$ & $N=1$ & 2 & 3 & 4 & 5 & 6 & 7 & 8", rows, "\\setlength{\\tabcolsep}{3pt}\n")
     er = J("errors")["rows"]; m("nErr", len(er)); assert all(r["holds"] for r in er); e = lambda nm, ab, k, ep: next(r for r in er if r["policy"] == nm and r["A"] == 15 and r["abar"] == ab and r["kind"] == k and r["eps"] == ep)
     for q, ep in (("One", 0.01), ("Five", 0.05), ("Ten", 0.1)):
-        m("errHist" + q, f4(e("history", 0.125, "both", ep)["J"])); m("errPer" + q, f4(e("periodic", 0.125, "both", ep)["J"])); m("errRate" + q, f4(e("history", 0.125, "both", ep)["a"]))
+        m("errHist" + q, f4(e("history", 0.125, "both", ep)["J"])); m("errPer" + q, f4(e("periodic", 0.125, "both", ep)["J"])); m("errRate" + q, f4(e("history", 0.125, "both", ep)["a"])); m("errGrd" + q, f4(e("guarded", 0.125, "both", ep)["J"])); m("errGrdRate" + q, f4(e("guarded", 0.125, "both", ep)["a"]))
     rows = [[r["abar"], r["policy"], f"{r['eps']:g}", f4(r["J"]), f4(r["a"]), *["0" if x == 0 else f"{1e4 * x:.2g}" if x < 1e-2 else f"{1e4 * x:.0f}" for x in r["tail"]]] for r in er if r["A"] == 15 and r["kind"] == "both" and r["abar"] < 0.5]
     table("errors", "@{}rlrrrrrr@{}", "$\\bar a$ & schedule & $\\varepsilon$ & $J$ & rate & $j=1$ & $j=2$ & $j=3$", rows)
     C = J("class_size")["rows"]; rows = [[r["A"], r["abar"], r["C"], th(r["n_tables"]), tab(r["lo"]), tab(r["hi"]), f4(r["train_J"]), f4(r["test_J"]), f4(r["test_rate"]), "0" if abs(r["vs_periodic"]["diff"]) < 1e-12 else f"{sg(r['vs_periodic']['gain'])} {ci(r['vs_periodic']['gain_ci95'])}"] for r in C if not (r["A"] == 7 and r["abar"] == 0.125)]
@@ -158,7 +170,7 @@ def others():
     c = {r["C"]: r for r in C if r["A"] == 15 and r["abar"] == 0.125}; m("classOne", sg(c[1]["vs_periodic"]["gain"])); m("classTwo", sg(c[2]["vs_periodic"]["gain"])); m("classThree", sg(c[3]["vs_periodic"]["gain"])); m("nTables", th(c[3]["n_tables"]))
     H = J("phases"); rows = [[r["K"], f4(r["test_mean"]), f4(r["test_min"]), f4(r["test_max"]), f4(r["test_phase0"]), r["best_on_train"], f4(r["test_at_best_on_train"])] for r in H["rows"]]
     table("phase", "@{}rrrrrrr@{}", "$K$ & mean & min & max & phase 0 & best on design split & its held-out $J$", rows)
-    p = {r["K"]: r for r in H["rows"]}[8]; m("phMin", f4(p["test_min"])); m("phMax", f4(p["test_max"])); m("phMean", f4(p["test_mean"])); m("phBest", f4(p["test_at_best_on_train"])); t8 = next(t for t in H["tail"] if t["K"] == 8); m("phTail", f"{100 * t8['mean'][9]:.2f}"); m("phTailBound", f"{100 * t8['bound'][9]:.1f}")
+    p = {r["K"]: r for r in H["rows"]}[8]; m("phMin", f4(p["test_min"])); m("phMax", f4(p["test_max"])); m("phMean", f4(p["test_mean"])); m("phBest", f4(p["test_at_best_on_train"])); t8 = next(t for t in H["tail"] if t["K"] == 8); i = t8["n"].index(9); m("phTail", f"{100 * t8['mean'][i]:.2f}"); m("phTailBound", f"{100 * t8['bound'][i]:.1f}"); m("phLagThree", f"{100 * max(0, 8 - 4) / 8:.0f}")
     B = J("tail_bound"); q = B["quantiles"]; table("quant", "@{}rrr@{}", "$\\epsilon$ & measured & bound", [[f"$10^{{-{i}}}$", q[k]["measured"], q[k]["bound"]] for i, k in ((2, "0.01"), (3, "0.001"), (4, "0.0001"))])
     m("pD", f"{B['p_event']:.4f}"); m("pS", f"{B['p_silence']:.4f}"); m("lamT", f"{B['lam']:.4f}"); m("supPerFull", B["sup"])
     O = J("offline")["configs"]; o = next(x for x in O if x["A"] == 15 and x["abar"] == 0.125); m("offLB", f4(o["R800"]["LB"])); m("offRatio", f"{o['history_over_bound']:.1f}")
@@ -175,7 +187,29 @@ def others():
     table("sanity", "@{}llr@{}", "Statement & What is run & Cases", rows)
 
 
-for f in (workload, main_table, price, delay, shift, infeasible, others):
+def robustness():
+    S = J("smoothed"); w = S["workload"]; m("smChanged", f"{100 * S['share_of_slots_changed']:.1f}"); m("smEvents", th(w["events"]["n"])); m("smMedD", f"{w['events']['median']:.0f}"); m("smMedS", f"{w['silences']['median']:.0f}"); m("smSingleD", pc(w["events"]["single"], 0))
+    g = lambda ab, c: next(r for r in S["rows"] if r["abar"] == ab and r["case"] == c); nm = {"exact": ("", "smoothed state", "smoothed traces"), "raw verdicts, design on smoothed": ("RawS", "detector output", "smoothed traces"), "raw verdicts, design of the paper": ("Raw", "detector output", "original traces")}; rows = []
+    for ab, q in ((0.125, "Lo"), (0.25, "Mid")):
+        for c, (k, u, ds) in nm.items():
+            r = g(ab, c); p, e = r["vs_periodic"], r["equal_rate"]; a = "sm" + (k or "Red") + q; m(a, sg(p["gain"])); m("sm" + k + "CI" + q, ci(p["gain_ci95"])); m("sm" + k + "Eq" + q, sg(e["gain"])); m("sm" + k + "EqCI" + q, ci(e["gain_ci95"]))
+            rows.append([ab if not k else "", u, ds, f4(r["periodic"]), f4(r["history"]), f4(r["rate"]), f"{sg(p['gain'])} {ci(p['gain_ci95'])}", f"{sg(e['gain'])} {ci(e['gain_ci95'])}"])
+        if ab == 0.125:
+            rows.append("\\midrule")
+    table("smoothed", "@{}rllrrrll@{}", "$\\bar a$ & update returns & design on & periodic & history & rate & reduction (\\%) & equal rate (\\%)", rows)
+    S = J("splits"); m("spN", S["splits"]); rows = []; M = {r["abar"]: r for r in J("main")["rows"] if r["A"] == 15 and r["d"] == 2}; E = {r["abar"]: r for r in J("equal_rate")["rows"] if r["A"] == 15}
+    for ab, q in ((0.125, "Lo"), (0.25, "Mid")):
+        z = S["summary"][str(ab)]; h, gd = M[ab]["history"], M[ab]["guarded"]
+        for k, lab, p, v in (("reduction", "history vs.\\ periodic", "spRed", h["vs_periodic"]["gain"]), ("equal_rate", "\\ldots{} at equal rate", "spEq", h["vs_periodic_equal_rate"]["gain"]), ("vs_markov", "\\ldots{} vs.\\ Markov, both at the budget", "spMk", M[ab]["markov_bc"]["history_vs"]["gain"]), ("guarded_reduction", "guarded vs.\\ periodic", "spGrd", gd["vs_periodic"]["gain"])):
+            x = z[k]; m(p + "Med" + q, sg(x["median"])); m(p + "Low" + q, sg(x["p5"])); m(p + "High" + q, sg(x["p95"])); m(p + "Min" + q, sg(x["min"])); m(p + "Pos" + q, f"{100 * x['share_positive']:.0f}")
+            rows.append([ab if k == "reduction" else "", lab, sg(v), sg(x["median"]), sg(x["p5"]), sg(x["p95"]), sg(x["min"]), sg(x["max"]), f"{100 * x['share_positive']:.0f}"])
+        m("spRate" + q, f4(z["rate"]["median"])); m("spRank" + q, f"{100 * np.mean([r[str(ab)]['reduction'] < h['vs_periodic']['gain'] for r in S['rows']]):.0f}")
+        if ab == 0.125:
+            rows.append("\\midrule")
+    table("splits", "@{}rlrrrrrrr@{}", "$\\bar a$ & comparison & main split & median & 5\\% & 95\\% & min & max & share${}>0$", rows, "\\setlength{\\tabcolsep}{3pt}\n")
+
+
+for f in (workload, main_table, price, delay, shift, infeasible, others, robustness):
     f()
 (OUT / "numbers_r1.tex").write_text("%% generated by make_tex.py from the result files\n" + "".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in MAC.items()), encoding="utf-8", newline="\n")
 print(len(MAC), "macros;", len(list(OUT.glob("tab_*.tex"))), "tables")

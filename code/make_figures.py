@@ -64,6 +64,36 @@ def sojourns():
     ax[0].set_ylabel("fraction at least as long"); save(fig, "fig_sojourns")
 
 
-for f in (frontier, runs, price, delay, sojourns):
+def timing():
+    """Example path: source, display, updates with their deliveries, AoII and lagged AoII.  d = 2, table (2,2,5|2,6,9)."""
+    d, tab = 2, {(0, 1): 2, (0, 2): 2, (0, 3): 5, (1, 1): 2, (1, 2): 6, (1, 3): 9}; T = 26
+    X = np.zeros(T, int); X[5:13] = 1; X[15:16] = 1; X[18:] = 1
+    ups = []; u = 0; pb, c = -1, 0
+    while u < T:
+        ups.append(u); b = int(X[u]); c = min(c + 1, 3) if b == pb else 1; pb = b; u += tab[(b, c)]
+    H = np.zeros(T, int)
+    for u in ups:
+        H[u + d:] = X[u] if u + d < T else H[u + d:]
+    ref = np.concatenate((np.zeros(d, int), X[:-d])); A = np.zeros(T, int); L = np.zeros(T, int); a = l = 0
+    for t in range(T):
+        a = a + 1 if H[t] != X[t] else 0; l = l + 1 if H[t] != ref[t] else 0; A[t], L[t] = a, l
+    e = int(np.argmax(A)); s = e - A[e] + 1; tr = [t for t in range(T) if X[t] != (X[t - 1] if t else 0)]; N = sum(s - d < t <= e for t in tr)
+    fig, ax = plt.subplots(figsize=(3.45, 1.85)); ax.set_xlim(-0.2, T); ax.set_ylim(-2.35, 3.55); ax.grid(False); ax.axvspan(s, e + 1, color="#f0f0f0", lw=0, zorder=0)
+    edge = np.arange(T + 1)
+    for y0, v, col in ((2.35, X, INK), (0.65, H, BLUE)):
+        ax.step(edge, y0 + 0.6 * np.append(v, v[-1]), where="post", color=col, lw=1.3)
+    for u in ups:
+        ax.plot([u + 0.5], [2.1], marker="|", ms=5, color=ORANGE, mew=1.2)
+        if u + d < T:
+            ax.annotate("", (u + d + 0.1, 1.42), (u + 0.5, 2.02), arrowprops=dict(arrowstyle="-|>", color=ORANGE, lw=0.7, shrinkA=0, shrinkB=0, mutation_scale=5))
+    for y, v, col in ((-0.2, A, INK), (-1.0, L, MUTE)):
+        for t in range(T):
+            ax.text(t + 0.5, y, str(v[t]), ha="center", va="center", fontsize=6.3, color=col, fontweight="bold" if v[t] else "normal")
+    ax.text((s + e + 1) / 2, 3.28, f"run: $n={A[e]}$, $N={N}$", ha="center", va="center", fontsize=7)
+    ax.set_yticks([2.65, 2.02, 0.95, -0.2, -1.0]); ax.set_yticklabels(["$X_t$", "updates", r"$\widehat{X}_t$", "$A_t$", r"$A_t^{\mathrm{lag}}$"], fontsize=7.5); ax.tick_params(axis="y", length=0)
+    ax.set_xticks(np.arange(0, T, 5) + 0.5); ax.set_xticklabels(np.arange(0, T, 5)); ax.set_xlabel("slot $t$"); ax.spines["left"].set_visible(False); save(fig, "fig_timing"); print("timing", ups, "run", s, e, A[e], "N", N, "max lag", L.max())
+
+
+for f in (timing, frontier, runs, price, delay, sojourns):
     f()
 print(sorted(p.name for p in OUT.glob("fig_*.pdf")))

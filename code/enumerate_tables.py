@@ -46,4 +46,5 @@ def main():
             run(f"enum_corpus_d{a}", full, grp, len(uniq), int(a), uniq)
 
 
-main()
+if __name__ == "__main__":
+    main()

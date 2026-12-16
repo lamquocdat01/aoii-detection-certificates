@@ -18,10 +18,10 @@ python code/reproduce.py
 `expected/numbers.json`, key by key. The exit code is 0 only if every value agrees.
 Wall-clock times are not compared. All random seeds are fixed (seed 42).
 
-* The exhaustive enumeration (`enumerate_tables.py`) takes one to two hours on a laptop with
-  eight threads and writes about 4 GB of arrays to `cache/` (or to the folder in the variable
-  `AOII_CACHE`). Their SHA-256 values are in `expected/enumeration_sha256.txt`.
-* The other stages take about one hour. `python code/reproduce.py --skip-enumeration` runs
+* The exhaustive enumeration (`enumerate_tables.py`, and the first run of `splits.py` and
+  `smoothed.py`) takes several hours on a laptop with eight threads and writes about 6 GB of
+  arrays to `cache/` (or to the folder in the variable `AOII_CACHE`). Their SHA-256 values are in `expected/enumeration_sha256.txt`.
+* The other stages take one to two hours. `python code/reproduce.py --skip-enumeration` runs
   only these and needs the arrays.
 * `python code/reproduce.py --compare-only` compares existing results.
 
@@ -34,14 +34,16 @@ Tables and macros of the paper: `python code/make_tex.py` (folder `results/tex`)
 |---|---|
 | Workload, power model (Table IV, Section VIII) | `workload.py`, `sojourns.py` |
 | Exhaustive enumeration of the history-threshold class | `enumerate_tables.py`, `kernels.py` |
-| Exact designs, mixtures, budget guard, price of the certificate (Table V, Fig. 3) | `design.py`, `mixtures.py` |
+| Exact designs, mixtures, budget guard, price of the certificate (Table V, Fig. S2) | `design.py`, `mixtures.py` |
 | Markov and semi-Markov sources | `sources.py` |
-| Equal-rate comparison, delay, wrong updates, tails, change of workload, infeasible budgets (Figs. 1 and 4, Tables VI and VII) | `experiments.py` |
-| Run lengths against the bounds (Fig. 2) | `run_lengths.py`, `worst_case.py` |
+| Equal-rate comparison, delay, wrong updates, tails, change of workload, infeasible budgets (Figs. 2 and 4, Tables V to VII) | `experiments.py` |
+| Design and evaluation on 210 other splits of the clips (Table S9) | `splits.py` |
+| Design on the smoothed state, updates that return the unfiltered detector output (Table S8) | `smoothed.py` |
+| Run lengths against the bounds (Fig. 3) | `run_lengths.py`, `worst_case.py` |
 | Depth of the class, phase, Proposition 4, offline bound | `class_size.py`, `phases.py`, `tail_bound.py`, `offline_bound.py` |
 | Coordinate-descent heuristic (Algorithm S1), run times | `algorithm1.py`, `timing.py` |
 | Budget guard with a tuned base rule (exploratory), feasibility boundary | `guard_tuned.py`, `boundary.py` |
-| Sanity checks of the implementation (Table S17) | `sanity_checks.py` |
+| Sanity checks of the implementation (Table S20) | `sanity_checks.py` |
 | Design at the delay implied by a latency log of your own | `design_from_latency_log.py` |
 | Simulation engine | `fasteval.py`, `slotsim.py` |
 
