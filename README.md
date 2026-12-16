@@ -2,100 +2,87 @@
 
 Everything needed to reproduce the numbers, tables and figures of the paper *"Worst-Case
 Certificates for the Age of Incorrect Information in Networked Monitoring over Delayed
-Links"*. Seed 42 throughout; all results are deterministic.
-
-## What the code reproduces
-
-| Result in the paper | Script | Output |
-|---|---|---|
-| Theorem 1 (transition-count certificate): exhaustive check, attainment, Monte Carlo, Corollary 1 | `t2star_verify.py` | `results/t2star_verify.json` |
-| Theorem 1 on the measured workload | `t2_refined_corpus.py` | `results/t2_refined_corpus.json` |
-| Lemma 1 and Proposition 2 (certificate ⇔ cap), both directions | `sanity_delta.py` | `results/sanity_delta.json` |
-| Algorithm 1: certified schedules, price of the certificate | `optim_delta.py`, `summary_delta.py` | `results/optim_delta.json`, `results/summary_delta.json` |
-| Hold-out (60/40 by video), semi-Markov model, oracle | `holdout_delta.py` | `results/holdout_delta.json` |
-| Markov-optimal baseline (raw and budget-corrected) | `markov_baseline.py` | `results/markov_baseline.json` |
-| Remark 1 (certificate in distribution) | `cor22_tail.py` | `results/cor22_tail.json` |
-| Lemma 2 / supplementary monotonicity checks | `prop34_check.py` | `results/prop34_check.json` |
-| Trace replay of the policy zoo (gate thresholds) | `aoii_replay.py` | `results/aoii_scores.json` |
-| Measured power model | `energy_frontier.py` | `results/energy_frontier.json` |
-| Figures | `figs_delta.py` | `figures/` |
-| Every number printed in the paper | `make_numbers_delta.py` | `results/numbers_delta.json` |
-
-## Contents
-
-```
-data/events.csv           one row per event: dataset, video, event_id, onset, duration
-data/frame_scores.parquet one row per frame: dataset, video, frame, score, g_t
-data/frame_scores.csv     the same table as CSV
-data/power/*.csv          raw 10 Hz board-power logs, one file per run
-data/power/orin_results.csv  run-level summary (mean watts, fps, inference fps, metadata)
-code/                     analysis scripts
-expected/numbers_delta.json  the values printed in the paper (reference for reproduction)
-```
-
-An *event* is a maximal run of frames with `g_t == 1`; `events.csv` is re-derived from
-`frame_scores` by the code, so the two files cannot drift apart. In the paper the binary
-state `g_t` is the remote state of the monitoring loop and one frame is one slot.
-
-## Workload
-
-| Source dataset | DOI | Videos | Events | Frames |
-|---|---|---|---|---|
-| CDnet2014 | 10.1109/CVPRW.2014.126 | 53 | 2516 | 118173 |
-| LASIESTA | 10.1016/j.cviu.2016.08.005 | 48 | 936 | 18425 |
-| BMC | 10.1007/978-3-642-37410-4_25 | 20 | 261 | 29991 |
-| **Total** | | **121** | **3713** | **166589** |
-
-The source videos are not redistributed. `frame_scores` carries only a binary
-ground-truth event indicator and a scalar content score per frame; obtain the imagery and
-the original annotations from the distributors listed above. See `LICENSE-DATA`.
-
-## Data provenance & licenses
-
-Original frames/videos are not redistributed; only the derived per-frame tables are.
-
-* **CDnet 2014** [37] (Wang et al., DOI 10.1109/CVPRW.2014.126; www.changedetection.net):
-  no licence is published; the distributor asks users to acknowledge the website and cite [37].
-* **LASIESTA** [38] (Cuevas et al., DOI 10.1016/j.cviu.2016.08.005): CC BY-SA 4.0; the rows
-  with `dataset == LASIESTA` are shared under CC BY-SA 4.0.
-* **BMC** [39] (Vacavant et al., DOI 10.1007/978-3-642-37410-4_25): no licence is published;
-  the distributor asks users to cite [39].
-
-Derived tables provided for reproducibility; contact authors if redistribution is restricted.
-Reference numbers [37]–[39] are those of the paper.
-
-## Measurement protocol (update cost and delay)
-
-* **Device** NVIDIA Jetson Orin Nano 8 GB, JetPack default power mode.
-* **Update** one YOLO-class detector inference at 640 px, under two runtimes: ort-cuda, trt-fp16.
-* **Instrument** onboard INA3221 rails read through tegrastats at 10 Hz; internal Jetson
-  power sensors need care in interpretation (DOI 10.1109/EDGE60047.2023.00034).
-* **Run structure** 60 s warm-up, then 300 s of logging (2997 samples per run). Idle and
-  always-on points use n = 3 runs; each duty-cycle sweep point (a in {0.5, 0.2, 0.1}) is a
-  single run (n = 1).
-* **Slot** 33.3 ms (30 frames/s).
-* **Affine power model** `P(a) = 4.9381 + 6.9155 a` W, R^2 = 0.99901; the moving-block
-  bootstrap interval covers within-run variability only.
-* **Delay** mean inference latency is 56.8 ms (ort-cuda) and 37.4 ms (trt-fp16), both above
-  one slot, so the constant end-to-end delay is d = 2 slots. Only the mean latency was
-  measured; there is no per-inference latency distribution in this release.
+Links"*. This is release 1.2.0. `CHANGELOG.md` lists two errors of release 1.1.0 that change
+published values; please do not use release 1.1.0 for new work.
 
 ## Reproduction
 
 ```bash
+python -m venv .venv            # Python 3.11 was used
+. .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python code/reproduce_delta.py
+python code/reproduce.py
 ```
 
-`reproduce_delta.py` runs the scripts above in order and compares every regenerated value
-with `expected/numbers_delta.json`, key by key (exit code 0 only if all match). The full
-run takes 1–3 hours on a laptop CPU. Results land in `results/` and figures in `figures/`.
+`reproduce.py` runs all stages in order and compares `results/numbers.json` with
+`expected/numbers.json`, key by key. The exit code is 0 only if every value agrees.
+Wall-clock times are not compared. All random seeds are fixed (seed 42).
 
-## Licence
+* The exhaustive enumeration (`enumerate_tables.py`) takes one to two hours on a laptop with
+  eight threads and writes about 4 GB of arrays to `cache/` (or to the folder in the variable
+  `AOII_CACHE`). Their SHA-256 values are in `expected/enumeration_sha256.txt`.
+* The other stages take about one hour. `python code/reproduce.py --skip-enumeration` runs
+  only these and needs the arrays.
+* `python code/reproduce.py --compare-only` compares existing results.
 
-Code: MIT (`LICENSE`). Data: CC BY 4.0, except the LASIESTA-derived rows (CC BY-SA 4.0);
-see `LICENSE-DATA` for the provenance and scope limits.
+Tables and macros of the paper: `python code/make_tex.py` (folder `results/tex`). Figures:
+`python code/make_figures.py` (folder `figures`).
 
-## Citation
+## What the code computes
 
-See `CITATION.cff`.
+| Part of the paper | Script |
+|---|---|
+| Workload, power model (Table IV, Section VIII) | `workload.py`, `sojourns.py` |
+| Exhaustive enumeration of the history-threshold class | `enumerate_tables.py`, `kernels.py` |
+| Exact designs, mixtures, budget guard, price of the certificate (Table V, Fig. 3) | `design.py`, `mixtures.py` |
+| Markov and semi-Markov sources | `sources.py` |
+| Equal-rate comparison, delay, wrong updates, tails, change of workload, infeasible budgets (Figs. 1 and 4, Tables VI and VII) | `experiments.py` |
+| Run lengths against the bounds (Fig. 2) | `run_lengths.py`, `worst_case.py` |
+| Depth of the class, phase, Proposition 4, offline bound | `class_size.py`, `phases.py`, `tail_bound.py`, `offline_bound.py` |
+| Coordinate-descent heuristic (Algorithm S1), run times | `algorithm1.py`, `timing.py` |
+| Budget guard with a tuned base rule (exploratory), feasibility boundary | `guard_tuned.py`, `boundary.py` |
+| Sanity checks of the implementation (Table S17) | `sanity_checks.py` |
+| Design at the delay implied by a latency log of your own | `design_from_latency_log.py` |
+| Simulation engine | `fasteval.py`, `slotsim.py` |
+
+## Data
+
+```
+data/frame_scores.parquet    one row per frame: dataset, video, frame, score, g_t
+data/frame_scores.csv        the same table as CSV
+data/events.csv              one row per event: dataset, video, event_id, onset, duration
+data/power/*.csv             raw 10 Hz board-power logs, one file per run
+data/power/orin_results.csv  run-level summary (mean watts, fps, inference fps, metadata)
+```
+
+* `g_t` is the binary state of the paper. It is the **output of an object detector**, not a
+  human annotation: `g_t = 1` if YOLO26s-seg (input 640 px, confidence threshold 0.25, all
+  classes) reports at least one object in the frame.
+* `score` is the output of a motion gate (background-subtraction front end). Only the gate
+  baseline uses it.
+* Within a clip the rows are in temporal order. An event is a maximal run of frames with
+  `g_t = 1`; `events.csv` is derived from the frame table by `build_events.py`.
+
+| Source dataset | DOI | Clips | Events | Frames |
+|---|---|---|---|---|
+| CDnet2014 | 10.1109/CVPRW.2014.126 | 53 | 2516 | 118173 |
+| LASIESTA | 10.1016/j.cviu.2016.08.005 | 48 | 393 | 18425 |
+| BMC | 10.1007/978-3-642-37410-4_25 | 20 | 261 | 29991 |
+| **Total** | | **121** | **3170** | **166589** |
+
+Videos and frames are not redistributed. See `LICENSE-DATA` for provenance and terms.
+
+## Measurement of update cost and delay
+
+* Device: NVIDIA Jetson Orin Nano 8 GB, default power mode. Update: one inference of the
+  detector at 640 px under two runtimes.
+* Power: onboard INA3221 rails read at 10 Hz, 60 s warm-up and 300 s of logging per run.
+  Idle and always-on points have three runs, each duty-cycle point has one.
+* Power model: `P(a) = 4.938 + 6.915 a` W, R^2 = 0.9990.
+* Delay: only the mean inference latency was recorded (56.8 ms and 37.4 ms). It corresponds
+  to d = 2 slots of 33.3 ms. There is no per-inference latency distribution in this release.
+
+## Licence and citation
+
+Code: MIT (`LICENSE`). Data: CC BY 4.0, except the LASIESTA-derived rows (CC BY-SA 4.0); see
+`LICENSE-DATA`. Citation: `CITATION.cff`.

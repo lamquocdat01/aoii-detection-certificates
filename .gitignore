@@ -1,5 +1,8 @@
 results/
 figures/
+cache/
+.venv/
 __pycache__/
 *.pyc
-latex/
+*.nbi
+*.nbc
