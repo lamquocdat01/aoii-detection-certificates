@@ -96,16 +96,16 @@ def main():
             m = R.best_mix(om[:, 0], R.slack(od[:, 1], od[:, 2], 0, 0, ab)); y = (1 - m[3]) * ev(pix[m[1]]) + m[3] * ev(pix[m[2]])
             tb = lambda i: tuple(int(vals[(i // 15 ** (5 - k)) % 15]) for k in range(6))
             ds = dict(lo=tb(lo), hi=tb(hi), theta=th, d=D); gd = L.guard_design(pd_, ds, A, ab, D); g = L.guard_pc(ph, gd).sum(1)
-            eq = R.best_mix(fam[:, 0], fam[:, 1] - x[1] / x[2] * fam[:, 2])
+            eq = R.best_mix(fam[:, 0], fam[:, 1] - x[1] / x[2] * fam[:, 2]); ge = R.best_mix(fam[:, 0], fam[:, 1] - g[1] / g[2] * fam[:, 2])
             r[str(ab)] = dict(lo=ds["lo"], hi=ds["hi"], theta=float(th), design_J=float(v / T[list(s)].sum()), periodic=float(pe[0] / Th), history=float(x[0] / Th), rate=float(x[1] / x[2]), reduction=float(1 - x[0] / pe[0]),
-                              equal_rate=float(1 - x[0] / eq[0]), markov=float(y[0] / Th), markov_rate=float(y[1] / y[2]), vs_markov=float(1 - x[0] / y[0]), guarded=float(g[0] / Th), guarded_rate=float(g[1] / g[2]), guarded_reduction=float(1 - g[0] / pe[0]))
+                              equal_rate=float(1 - x[0] / eq[0]), markov=float(y[0] / Th), markov_rate=float(y[1] / y[2]), vs_markov=float(1 - x[0] / y[0]), guarded=float(g[0] / Th), guarded_rate=float(g[1] / g[2]), guarded_reduction=float(1 - g[0] / pe[0]), guarded_equal_rate=float(1 - g[0] / ge[0]))
         rows.append(r)
         if len(rows) % 10 == 1:
             print(len(rows), {a: (round(r[a]["reduction"], 3), round(r[a]["equal_rate"], 3), round(r[a]["vs_markov"], 3), round(r[a]["guarded_reduction"], 3)) for a in ("0.125", "0.25")}, flush=True)
     out = dict(seed=F.SEED, d=D, A=A, parts=NP, design_parts=ND, splits=len(rows), clips_per_part=np.bincount(p).tolist(), summary={}, rows=rows)
     for ab in map(str, BUDGETS):
         out["summary"][ab] = {k: dict(median=float(np.median(z)), p5=float(np.percentile(z, 5)), p95=float(np.percentile(z, 95)), min=float(min(z)), max=float(max(z)), share_positive=float(np.mean(np.array(z) > 0)))
-                              for k in ("reduction", "equal_rate", "vs_markov", "guarded_reduction", "rate") for z in [[r[ab][k] for r in rows]]}
+                              for k in ("reduction", "equal_rate", "vs_markov", "guarded_reduction", "guarded_equal_rate", "rate") for z in [[r[ab][k] for r in rows]]}
         print(ab, {k: [round(v[q], 3) for q in ("median", "p5", "p95", "min", "share_positive")] for k, v in out["summary"][ab].items()}, flush=True)
     L.jdump("splits.json", out)
 
