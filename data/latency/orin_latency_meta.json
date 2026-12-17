@@ -1,0 +1,167 @@
+{
+ "model": "YOLO26s-seg",
+ "input_px": 640,
+ "confidence": 0.25,
+ "camera_fps": 30,
+ "slot_ms": 33.333333333333336,
+ "device": "NVIDIA Jetson Orin Nano",
+ "l4t": "# R36 (release), REVISION: 5.0, GCID: 43688277, BOARD: generic, EABI: aarch64, DATE: Fri Jan 16 03:50:45 UTC 2026",
+ "python": "3.10.12",
+ "latency_definition": "result available minus frame ready (decoded, in memory, at its camera tick): pre-processing, inference with copies, score threshold and boxes, and waiting for a late previous update; decoding and masks excluded",
+ "init_calls_before_clock": 10,
+ "warmup_updates": 500,
+ "frames": {
+  "clips": {
+   "continuousPan": "704x480",
+   "highway": "320x240",
+   "pedestrians": "360x240",
+   "skating": "540x360",
+   "turbulence2": "645x315",
+   "winterStreet": "624x420"
+  },
+  "per_clip": 100,
+  "cycled": true
+ },
+ "started": "2026-12-17T21:49:34+0700",
+ "finished": "2026-12-17T23:47:41+0700",
+ "power_mode": "15W",
+ "other_jobs_on_the_board": false,
+ "model_sha256": {
+  "tensorrt_engine": "4a86da8908d7d528703c0c30bea354f7388a9733a142a77c5235947b71cdf386",
+  "onnx": "73af278f422954cfd690416fe3a0e91ca748967901b37e216c637c9594529480"
+ },
+ "load_before": {
+  "seconds": 60,
+  "gpu_mean": 0.0,
+  "gpu_max": 0.0,
+  "cpu_mean": 0.4,
+  "temp_max": 61.875
+ },
+ "conditions": [
+  {
+   "runtime": "trt",
+   "every": 8,
+   "update_rate": 0.125,
+   "runtime_info": {
+    "runtime": "TensorRT 10.3.0, FP16 engine"
+   },
+   "idle_before": {
+    "seconds": 10,
+    "gpu_mean": 0.0,
+    "gpu_max": 0.0,
+    "cpu_mean": 0.1,
+    "temp_max": 61.531
+   },
+   "idle_after": {
+    "seconds": 10,
+    "gpu_mean": 0.0,
+    "gpu_max": 0.0,
+    "cpu_mean": 0.1,
+    "temp_max": 63.0
+   },
+   "during": {
+    "gpu_mean": 10.1,
+    "cpu_mean": 2.2,
+    "temp_max": 63.187,
+    "seconds": 2784
+   },
+   "valid": true
+  },
+  {
+   "runtime": "ort",
+   "every": 8,
+   "update_rate": 0.125,
+   "runtime_info": {
+    "runtime": "ONNX Runtime 1.24.0",
+    "providers": [
+     "CUDAExecutionProvider",
+     "CPUExecutionProvider"
+    ]
+   },
+   "idle_before": {
+    "seconds": 10,
+    "gpu_mean": 0.0,
+    "gpu_max": 0.0,
+    "cpu_mean": 0.1,
+    "temp_max": 62.906
+   },
+   "idle_after": {
+    "seconds": 10,
+    "gpu_mean": 0.0,
+    "gpu_max": 0.0,
+    "cpu_mean": 0.0,
+    "temp_max": 65.031
+   },
+   "during": {
+    "gpu_mean": 26.5,
+    "cpu_mean": 3.3,
+    "temp_max": 65.218,
+    "seconds": 2785
+   },
+   "valid": true
+  },
+  {
+   "runtime": "trt",
+   "every": 2,
+   "update_rate": 0.5,
+   "runtime_info": {
+    "runtime": "TensorRT 10.3.0, FP16 engine"
+   },
+   "idle_before": {
+    "seconds": 10,
+    "gpu_mean": 0.0,
+    "gpu_max": 0.0,
+    "cpu_mean": 0.1,
+    "temp_max": 64.781
+   },
+   "idle_after": {
+    "seconds": 10,
+    "gpu_mean": 0.0,
+    "gpu_max": 0.0,
+    "cpu_mean": 0.1,
+    "temp_max": 65.718
+   },
+   "during": {
+    "gpu_mean": 40.1,
+    "cpu_mean": 8.1,
+    "temp_max": 66.0,
+    "seconds": 696
+   },
+   "valid": true
+  },
+  {
+   "runtime": "ort",
+   "every": 2,
+   "update_rate": 0.5,
+   "runtime_info": {
+    "runtime": "ONNX Runtime 1.24.0",
+    "providers": [
+     "CUDAExecutionProvider",
+     "CPUExecutionProvider"
+    ]
+   },
+   "idle_before": {
+    "seconds": 10,
+    "gpu_mean": 0.0,
+    "gpu_max": 0.0,
+    "cpu_mean": 0.1,
+    "temp_max": 65.562
+   },
+   "idle_after": {
+    "seconds": 10,
+    "gpu_mean": 0.0,
+    "gpu_max": 0.0,
+    "cpu_mean": 0.1,
+    "temp_max": 71.031
+   },
+   "during": {
+    "gpu_mean": 70.7,
+    "cpu_mean": 12.1,
+    "temp_max": 71.812,
+    "seconds": 697
+   },
+   "valid": true
+  }
+ ],
+ "note": "Conditions (runtime, every) must not be pooled. frame_idx restarts at 0 in each condition. Loads in per cent, temperatures in degrees Celsius."
+}

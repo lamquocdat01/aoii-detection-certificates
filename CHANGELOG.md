@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.1
+
+* **Detector of the power logs.** The power logs and the two mean latencies in `data/power` were taken with YOLO26s, the
+  detection variant, and not with the YOLO26s-seg model that gives `g_t`. Earlier releases did not say so. The README and
+  `workload.py` now do. No AoII value depends on these logs.
+* New: latency of 40 000 single updates of YOLO26s-seg on the same board (`data/latency`, `latency.py`,
+  `measure_latency_jetson.py`).
+* `design_from_latency_log.py` also reads the format of `data/latency`.
+* All results of release 1.2.0 that are computed from the traces are unchanged.
+
 ## 1.2.0
 
 ### Errors of release 1.1.0 that are corrected here

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Workload table, sojourn statistics and the measured cost and delay model.  seed = 42.
+"""Workload table, sojourn statistics and the board-power model.  seed = 42.
 Outputs: results/workload.json, results/power.json"""
 import json
 import numpy as np
@@ -36,7 +36,8 @@ def workload():
 
 
 def power():
-    """affine model P(a) = W0 + s a from the board-power logs: idle (n = 3) and three duty-cycle points (n = 1)."""
+    """affine model P(a) = W0 + s a from the board-power logs: idle (n = 3) and three duty-cycle points (n = 1).
+    The logs were taken with YOLO26s, the detection variant, and not with the YOLO26s-seg model that gives g_t."""
     P = F.DATA.parent / "power"
     m = lambda tag, runs: float(np.mean([pd.read_csv(P / f"{tag}_run{r}.csv").query("phase == 'measure'").watt.mean() for r in runs]))
     a = np.array([0, 0.1, 0.2, 0.5]); w = np.array([m("idle_yolo26s", (1, 2, 3))] + [m(f"sweep_yolo26s_k{k}", (1,)) for k in (10, 5, 2)])
@@ -44,7 +45,8 @@ def power():
     c = pd.read_csv(P / "orin_results.csv"); lat = {k: float(1000 / c[c.tag == t].infer_fps.mean()) for k, t in (("ort", "active_yolo26s"), ("trt", "active_trt_yolo26s"))}
     run = {k: [float(1000 / v) for v in c[c.tag == t].infer_fps] for k, t in (("ort", "active_yolo26s"), ("trt", "active_trt_yolo26s"))}
     out = dict(W0=float(w0), slope=float(s), r2=float(r2), slot_ms=1000 / 30, mean_latency_ms=lat, run_mean_latency_ms=run, d={k: int(np.ceil(v / (1000 / 30))) for k, v in lat.items()},
-               note="latency is the mean over a 300 s run (inverse inference throughput); no per-inference record exists")
+               detector="YOLO26s (detection variant)",
+               note="not the detector of g_t (YOLO26s-seg); mean latency over a 300 s run on one clip (inverse inference throughput), decoding of the image included; latencies of single updates of YOLO26s-seg are in latency.json")
     json.dump(out, open(F.RESULTS / "power.json", "w", encoding="utf-8"), indent=1); print(out)
 
 

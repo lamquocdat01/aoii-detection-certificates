@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Main table at the delay implied by a per-inference latency log.
-CSV columns: frame, runtime, ms (one row per inference).  Prints p50/p99/p99.9/max per runtime and the design delay
+CSV: one row per update, columns runtime and ms, or the format of data/latency (runtime, every, latency_ms); conditions
+with a different "every" are kept apart.  Prints p50/p99/p99.9/max per runtime and the design delay
 d = ceil(p99.9 / slot); then evaluates the held-out main table at that d.
 Usage: python design_from_latency_log.py latency.csv [--slot-ms 33.3333] [--min-frames 10000]
 If the enumeration at that d is not cached, run first:  python enumerate_tables.py <d>"""
@@ -25,7 +26,9 @@ def table(d):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("csv"); ap.add_argument("--slot-ms", type=float, default=1000 / 30); ap.add_argument("--min-frames", type=int, default=10000); ap.add_argument("--out", default="latency_log.json")
-    a = ap.parse_args(); df = pd.read_csv(a.csv); assert {"frame", "runtime", "ms"} <= set(df.columns), "need columns frame, runtime, ms"
+    a = ap.parse_args(); df = pd.read_csv(a.csv).rename(columns=dict(latency_ms="ms")); assert {"runtime", "ms"} <= set(df.columns), "need columns runtime, ms"
+    if "every" in df.columns:
+        df["runtime"] = df.runtime + " every " + df.every.astype(str)
     out = dict(source=a.csv, slot_ms=a.slot_ms, runtimes={}, tables={})
     for rt, x in df.groupby("runtime"):
         ms = x.ms.to_numpy(float); assert np.isfinite(ms).all() and (ms > 0).all()

@@ -14,7 +14,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 STAGES = ["sources.py", "enumerate_tables.py 2 sm 3 4 0", "design.py design price test", "experiments.py", "splits.py", "smoothed.py", "class_size.py", "phases.py", "tail_bound.py",
-          "worst_case.py", "offline_bound.py", "run_lengths.py", "boundary.py", "guard_tuned.py", "timing.py", "workload.py", "sanity_checks.py", "collect_numbers.py"]
+          "worst_case.py", "offline_bound.py", "run_lengths.py", "boundary.py", "guard_tuned.py", "timing.py", "workload.py", "latency.py", "sanity_checks.py", "collect_numbers.py"]
 CLOCK = {"runtime_s", "seconds", "total_seconds", "n_found"}
 
 

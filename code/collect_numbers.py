@@ -30,7 +30,7 @@ out["tail_worst_ratio_history"] = max(r["runs"]["worst_ratio"] for r in b6["rows
 out["infeasible_options"] = b8["rows"]; out["runtime_s"] = t
 out["guard_tuned_exploratory"] = [dict(evaluation=r["evaluation"], A=r["A"], abar=r["abar"], table=r["guard"]["table"], B=r["guard"]["B"], J=r["J"], rate=r["rate"], vs_periodic=cmpd(r["vs_periodic"])) for r in ga["rows"]]
 # parts that exist only in this release; skipped when their result files are absent (regression on older data)
-for k, n in (("workload", "workload"), ("power", "power"), ("source_check", "source_check"), ("offline", "offline"), ("class_size", "class_size"), ("phases", "phases"), ("worst_case", "worst_case"), ("tail_bound", "tail_bound"), ("boundary", "boundary"), ("run_lengths", "run_lengths"), ("tails", "tails"), ("errors", "errors"), ("delay_detail", "delay"), ("design", "design"), ("sanity", "sanity"), ("smoothed", "smoothed"), ("splits", "splits")):
+for k, n in (("workload", "workload"), ("power", "power"), ("latency", "latency"), ("source_check", "source_check"), ("offline", "offline"), ("class_size", "class_size"), ("phases", "phases"), ("worst_case", "worst_case"), ("tail_bound", "tail_bound"), ("boundary", "boundary"), ("run_lengths", "run_lengths"), ("tails", "tails"), ("errors", "errors"), ("delay_detail", "delay"), ("design", "design"), ("sanity", "sanity"), ("smoothed", "smoothed"), ("splits", "splits")):
     if (F.RESULTS / f"{n}.json").exists():
         out[k] = J(f"{n}.json")
 json.dump(out, open(F.RESULTS / "numbers.json", "w", encoding="utf-8"), indent=1)

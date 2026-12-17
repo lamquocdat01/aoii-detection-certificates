@@ -4878,7 +4878,275 @@
    "ort": 2,
    "trt": 2
   },
-  "note": "latency is the mean over a 300 s run (inverse inference throughput); no per-inference record exists"
+  "detector": "YOLO26s (detection variant)",
+  "note": "not the detector of g_t (YOLO26s-seg); mean latency over a 300 s run on one clip (inverse inference throughput), decoding of the image included; latencies of single updates of YOLO26s-seg are in latency.json"
+ },
+ "latency": {
+  "slot_ms": 33.333333333333336,
+  "detector": "YOLO26s-seg, input 640 px, confidence 0.25",
+  "decoding_included": false,
+  "rows": [
+   {
+    "runtime": "trt",
+    "name": "TensorRT",
+    "every": 8,
+    "rate": 0.125,
+    "latency_ms": {
+     "n": 10000,
+     "mean": 42.06836585,
+     "p50": 42.1617,
+     "p95": 42.463815,
+     "p99": 42.630503999999995,
+     "p999": 43.7433242,
+     "max": 44.8981,
+     "d": {
+      "p50": 2,
+      "p95": 2,
+      "p99": 2,
+      "p999": 2,
+      "max": 2
+     },
+     "share_d_le": {
+      "1": 0.0,
+      "2": 1.0,
+      "3": 1.0,
+      "4": 1.0
+     },
+     "count_d": {
+      "2": 10000
+     }
+    },
+    "service_ms": {
+     "n": 10000,
+     "mean": 42.067742689999996,
+     "p50": 42.1612,
+     "p95": 42.46331,
+     "p99": 42.630003,
+     "p999": 43.74262410000001,
+     "max": 44.8975,
+     "d": {
+      "p50": 2,
+      "p95": 2,
+      "p99": 2,
+      "p999": 2,
+      "max": 2
+     },
+     "share_d_le": {
+      "1": 0.0,
+      "2": 1.0,
+      "3": 1.0,
+      "4": 1.0
+     },
+     "count_d": {
+      "2": 10000
+     }
+    },
+    "waited": 0,
+    "clip_medians": {
+     "continuousPan": 42.32775,
+     "highway": 41.8431,
+     "pedestrians": 41.94255,
+     "skating": 42.1721,
+     "turbulence2": 42.2122,
+     "winterStreet": 42.278999999999996
+    }
+   },
+   {
+    "runtime": "ort",
+    "name": "ONNX Runtime",
+    "every": 8,
+    "rate": 0.125,
+    "latency_ms": {
+     "n": 10000,
+     "mean": 85.86995569,
+     "p50": 85.7107,
+     "p95": 92.78844,
+     "p99": 93.662813,
+     "p999": 95.95570029999999,
+     "max": 97.6029,
+     "d": {
+      "p50": 3,
+      "p95": 3,
+      "p99": 3,
+      "p999": 3,
+      "max": 3
+     },
+     "share_d_le": {
+      "1": 0.0,
+      "2": 0.0,
+      "3": 1.0,
+      "4": 1.0
+     },
+     "count_d": {
+      "3": 10000
+     }
+    },
+    "service_ms": {
+     "n": 10000,
+     "mean": 85.86931895999999,
+     "p50": 85.7101,
+     "p95": 92.787465,
+     "p99": 93.662313,
+     "p999": 95.95480020000001,
+     "max": 97.6021,
+     "d": {
+      "p50": 3,
+      "p95": 3,
+      "p99": 3,
+      "p999": 3,
+      "max": 3
+     },
+     "share_d_le": {
+      "1": 0.0,
+      "2": 0.0,
+      "3": 1.0,
+      "4": 1.0
+     },
+     "count_d": {
+      "3": 10000
+     }
+    },
+    "waited": 0,
+    "clip_medians": {
+     "continuousPan": 86.3386,
+     "highway": 85.31765,
+     "pedestrians": 85.38465,
+     "skating": 86.25995,
+     "turbulence2": 86.2273,
+     "winterStreet": 86.26214999999999
+    }
+   },
+   {
+    "runtime": "trt",
+    "name": "TensorRT",
+    "every": 2,
+    "rate": 0.5,
+    "latency_ms": {
+     "n": 10000,
+     "mean": 42.062917829999996,
+     "p50": 42.14365,
+     "p95": 42.50113,
+     "p99": 42.795356,
+     "p999": 43.7569032,
+     "max": 45.3524,
+     "d": {
+      "p50": 2,
+      "p95": 2,
+      "p99": 2,
+      "p999": 2,
+      "max": 2
+     },
+     "share_d_le": {
+      "1": 0.0,
+      "2": 1.0,
+      "3": 1.0,
+      "4": 1.0
+     },
+     "count_d": {
+      "2": 10000
+     }
+    },
+    "service_ms": {
+     "n": 10000,
+     "mean": 42.062315399999996,
+     "p50": 42.14305,
+     "p95": 42.500625,
+     "p99": 42.794855000000005,
+     "p999": 43.756303200000005,
+     "max": 45.3515,
+     "d": {
+      "p50": 2,
+      "p95": 2,
+      "p99": 2,
+      "p999": 2,
+      "max": 2
+     },
+     "share_d_le": {
+      "1": 0.0,
+      "2": 1.0,
+      "3": 1.0,
+      "4": 1.0
+     },
+     "count_d": {
+      "2": 10000
+     }
+    },
+    "waited": 0,
+    "clip_medians": {
+     "continuousPan": 42.336299999999994,
+     "highway": 41.8359,
+     "pedestrians": 41.89555,
+     "skating": 42.1369,
+     "turbulence2": 42.17345,
+     "winterStreet": 42.2496
+    }
+   },
+   {
+    "runtime": "ort",
+    "name": "ONNX Runtime",
+    "every": 2,
+    "rate": 0.5,
+    "latency_ms": {
+     "n": 10000,
+     "mean": 63.32273101,
+     "p50": 63.3962,
+     "p95": 63.711805,
+     "p99": 63.837203,
+     "p999": 64.29730740000002,
+     "max": 64.8355,
+     "d": {
+      "p50": 2,
+      "p95": 2,
+      "p99": 2,
+      "p999": 2,
+      "max": 2
+     },
+     "share_d_le": {
+      "1": 0.0,
+      "2": 1.0,
+      "3": 1.0,
+      "4": 1.0
+     },
+     "count_d": {
+      "2": 10000
+     }
+    },
+    "service_ms": {
+     "n": 10000,
+     "mean": 63.32212967000001,
+     "p50": 63.39565,
+     "p95": 63.711305,
+     "p99": 63.836603,
+     "p999": 64.29680740000002,
+     "max": 64.835,
+     "d": {
+      "p50": 2,
+      "p95": 2,
+      "p99": 2,
+      "p999": 2,
+      "max": 2
+     },
+     "share_d_le": {
+      "1": 0.0,
+      "2": 1.0,
+      "3": 1.0,
+      "4": 1.0
+     },
+     "count_d": {
+      "2": 10000
+     }
+    },
+    "waited": 0,
+    "clip_medians": {
+     "continuousPan": 63.58555,
+     "highway": 63.10595,
+     "pedestrians": 63.17465,
+     "skating": 63.4168,
+     "turbulence2": 63.433949999999996,
+     "winterStreet": 63.4981
+    }
+   }
+  ]
  },
  "source_check": {
   "target": {
