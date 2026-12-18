@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.2
+
+* New: `check_frame_order.py` tests that the frames of every clip are stored in temporal order. For each clip it
+  applies the permutation that sorting unpadded frame numbers as text produces, and its inverse, to `g_t`, and requires
+  that the stored order has the fewest state changes summed over each dataset and that no clip is better explained by
+  a permutation (fewer state changes and a higher correlation with `score`). All three datasets pass. On the traces of
+  release 1.1.0 the check fails for LASIESTA.
+* `make_tex.py` also writes the number and the resolutions of the frames of the latency measurement (from
+  `data/latency/orin_latency_meta.json`).
+* Title of the accompanying paper updated in the README and in `CITATION.cff`.
+* Data and all other results are unchanged.
+
 ## 1.2.1
 
 * **Detector of the power logs.** The power logs and the two mean latencies in `data/power` were taken with YOLO26s, the

@@ -222,6 +222,9 @@ def latency():
     m("latN", th(10000)); T = [r["latency_ms"]["max"] for r in L if r["runtime"] == "trt"]; m("latTrtMax", f"{max(T):.1f}"); slot = 1000 / 30
     m("latTrtMargin", f"{np.floor(10 * (2 * slot - max(T))) / 10:.1f}"); m("latOrtSlowMargin", f"{np.floor(10 * (3 * slot - next(r for r in L if (r['runtime'], r['every']) == ('ort', 8))['latency_ms']['max'])) / 10:.1f}")
     m("latClipSpread", f"{np.ceil(10 * max(max(r['clip_medians'].values()) - min(r['clip_medians'].values()) for r in L)) / 10:.1f}")
+    M = json.load(open(F.DATA.parent / "latency" / "orin_latency_meta.json", encoding="utf-8"))["frames"]; assert M["cycled"]
+    res = sorted(M["clips"].values(), key=lambda v: int(v.split("x")[0]) * int(v.split("x")[1])); m("latPerClip", M["per_clip"]); m("latFrames", M["per_clip"] * len(M["clips"]))
+    m("latResMin", res[0].replace("x", "$\\times$")); m("latResMax", res[-1].replace("x", "$\\times$"))
     table("latency", "@{}lrrrrrrrrrrrrrr@{}", " & & \\multicolumn{4}{c}{latency (ms)} & \\multicolumn{2}{c}{service time (ms)} & \\multicolumn{4}{c}{delay $d$ (slots)} & \\multicolumn{3}{c}{share of updates (\\%)} \\\\\n\\cmidrule(lr){3-6}\\cmidrule(lr){7-8}\\cmidrule(lr){9-12}\\cmidrule(l){13-15}\nRuntime & rate & median & 95\\,\\% & 99\\,\\% & max & median & max & median & 95\\,\\% & 99\\,\\% & max & $d\\le2$ & $d\\le3$ & $d\\le4$", rows, "\\setlength{\\tabcolsep}{4pt}\n")
 
 

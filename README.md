@@ -1,8 +1,8 @@
-# Worst-case AoII certificates for networked monitoring over delayed links: traces, power logs and code
+# Worst-case certificates and their limits for the AoII over delayed links: traces, power logs and code
 
 Everything needed to reproduce the numbers, tables and figures of the paper *"Worst-Case
-Certificates for the Age of Incorrect Information in Networked Monitoring over Delayed
-Links"*. This is release 1.2.1. `CHANGELOG.md` lists two errors of release 1.1.0 that change
+Certificates and Their Limits for the Age of Incorrect Information over Delayed
+Links"*. This is release 1.2.2. `CHANGELOG.md` lists two errors of release 1.1.0 that change
 published values; please do not use release 1.1.0 for new work.
 
 ## Reproduction
@@ -44,6 +44,7 @@ Tables and macros of the paper: `python code/make_tex.py` (folder `results/tex`)
 | Coordinate-descent heuristic (Algorithm S1), run times | `algorithm1.py`, `timing.py` |
 | Budget guard with a tuned base rule (exploratory), feasibility boundary | `guard_tuned.py`, `boundary.py` |
 | Sanity checks of the implementation (Table S22) | `sanity_checks.py` |
+| Temporal order of the frames of every clip (Section S13) | `check_frame_order.py` |
 | Latency of single updates (Table S20) | `latency.py`; measured on the board with `measure_latency_jetson.py` |
 | Design at the delay implied by a latency log of your own | `design_from_latency_log.py` |
 | Simulation engine | `fasteval.py`, `slotsim.py` |
